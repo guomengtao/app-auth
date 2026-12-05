@@ -5,101 +5,128 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ev课程表 · 页面总览（手环 10 Pro 截图档案）</title>
 <style>
-* { margin:0; padding:0; box-sizing:border-box; }
-/* 默认 = App 模板「深空蓝」（与 class-schedule/src/data/store.js 的 THEMES 对齐）；
-   切到「晨光白 / 暖阳米」等浅色模板时由 JS 整体改写下面这些变量 */
-:root {
-  --bg:#1a1a2e; --surface:#16213e; --card-bg:#16213e; --ink:#ffffff;
-  --muted:#888899; --line:#2a2a5a; --accent:#7ec8e3; --on-accent:#10202e;
+/* ── Design tokens ───────────────────────────────────────────
+   单一深空蓝主题（截图档案只需一套稳定底色；主题切换收进"外观"折叠）
+   方屏 10 Pro → 小圆角矩形画框，不用胶囊圆角 */
+:root{
+  --bg:#141426; --surface:#1b1b32; --card:#1b1b32; --ink:#f5f6fa;
+  --muted:#9aa2bb; --line:#2d2d4f; --accent:#7ec8e3; --on-accent:#10202e;
+  --ok:#4caf7d; --err:#ff6b6b; --warn:#f0a000; --premium:#d4a24c;
+  --r-lg:14px; --r-md:10px; --r-sm:6px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px;
 }
-body {
+*{margin:0;padding:0;box-sizing:border-box}
+body{
   font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
-  background:var(--bg); color:var(--ink); line-height:1.6; padding-bottom:40px;
+  background:var(--bg);color:var(--ink);line-height:1.55;padding-bottom:40px;
 }
-/* 画框用写死高度而非 aspect-ratio：老 WebView/旧内核不支持 aspect-ratio 会塌成 0 高致图片不可见（336:480 定比，方屏圆角矩形） */
-.topbar { position:sticky; top:0; z-index:20; background:var(--surface); border-bottom:1px solid var(--line); }
-.topbar-inner { max-width:1100px; margin:0 auto; padding:14px 20px 8px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
-.t-title { font-size:1.25rem; font-weight:800; }
-.t-title small { font-weight:500; color:var(--muted); font-size:.78rem; margin-left:8px; }
-.t-meta { display:flex; flex-wrap:wrap; gap:12px; align-items:center; font-size:.78rem; color:var(--muted); }
-.chip { background:var(--accent); color:var(--on-accent); padding:3px 10px; border-radius:20px; font-weight:700; }
-.filterbar { max-width:1100px; margin:0 auto; padding:0 20px 12px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-.fbtn { border:1px solid var(--line); background:var(--surface); color:var(--ink); padding:6px 14px; border-radius:20px; font-size:.82rem; cursor:pointer; }
-.fbtn.active { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
-.fcheck { display:flex; align-items:center; gap:6px; font-size:.82rem; color:var(--muted); margin-left:auto; cursor:pointer; }
-.wrap { max-width:1100px; margin:0 auto; padding:18px 20px; }
-.group { background:var(--surface); border:1px solid var(--line); border-radius:16px; margin-bottom:16px; overflow:hidden; }
-.group-head { display:flex; align-items:center; justify-content:space-between; padding:14px 18px; cursor:pointer; user-select:none; }
-.group-head h2 { font-size:1.05rem; font-weight:700; }
-.group-head .count { color:var(--muted); font-size:.8rem; }
-.group-body { padding:0 18px 18px; }
-.card { display:flex; gap:18px; padding:18px 0; border-top:1px solid var(--line); flex-wrap:wrap; }
-.card:first-child { border-top:none; }
-.device { width:200px; flex:0 0 auto; height:286px; border-radius:48px; background:#0b0b0f; padding:8px; overflow:hidden; }
-.device img { width:100%; height:100%; object-fit:cover; border-radius:40px; display:block; cursor:zoom-in; }
-.device.empty { display:flex; align-items:center; justify-content:center; text-align:center; color:#9aa; font-size:.8rem; }
-.device.empty .ph { padding:10px; }
-.shots { display:flex; gap:10px; flex-wrap:wrap; }
-.shots .device { width:150px; height:214px; border-radius:36px; padding:6px; }
-.shots .device img { border-radius:29px; }
-.info { flex:1; min-width:260px; }
-.p-name { font-size:1.05rem; font-weight:700; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-.badge-premium { background:#b8860b; color:#fff; font-size:.7rem; padding:2px 8px; border-radius:12px; font-weight:700; }
-.badge-issue { background:#e53935; color:#fff; font-size:.7rem; padding:2px 8px; border-radius:12px; font-weight:700; }
-.badge-pending { background:#f0a000; color:#fff; font-size:.7rem; padding:2px 8px; border-radius:12px; font-weight:700; }
-.row { margin-top:8px; font-size:.88rem; }
-.row .k { color:var(--muted); font-weight:600; margin-right:4px; }
-.pts { margin-top:6px; padding-left:18px; font-size:.86rem; color:#444; }
-.pts li { margin-bottom:2px; }
-.fb-link { color:var(--accent); font-size:.78rem; text-decoration:none; border:1px solid var(--line); border-radius:12px; padding:2px 10px; }
-.fb-link:hover { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
-.checklist { margin-top:8px; font-size:.82rem; }
-.checklist div { margin-bottom:2px; }
-.ok { color:#2e7d32; } .err { color:#e53935; font-weight:600; } .pend { color:#f0a000; }
-.meta { margin-top:8px; font-size:.76rem; color:var(--muted); border-top:1px dashed var(--line); padding-top:6px; }
-.footer { text-align:center; color:var(--muted); font-size:.8rem; padding:24px 20px; line-height:1.8; }
-.lightbox { position:fixed; inset:0; background:rgba(0,0,0,0.85); display:none; align-items:center; justify-content:center; z-index:50; cursor:zoom-out; }
-.lightbox.show { display:flex; }
-.lightbox img { max-width:90vw; max-height:90vh; border-radius:24px; }
-/* 批次色带：每 10 页一批，三批配色 = 当前模板主色 ±38° 色相旋转（换模板时自动跟着变） */
-.legend { max-width:1100px; margin:0 auto; padding:2px 20px 10px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; font-size:.76rem; color:var(--muted); }
-.legend .lg { display:inline-flex; align-items:center; gap:6px; background:var(--surface); border:1px solid var(--line); border-radius:20px; padding:3px 10px; }
-.legend .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
-.card { border-left:6px solid transparent; padding-left:14px; border-radius:2px; }
-.card[data-batch="1"] { border-left-color:var(--b1); background:linear-gradient(90deg,var(--b1bg),transparent 42%); }
-.card[data-batch="2"] { border-left-color:var(--b2); background:linear-gradient(90deg,var(--b2bg),transparent 42%); }
-.card[data-batch="3"] { border-left-color:var(--b3); background:linear-gradient(90deg,var(--b3bg),transparent 42%); }
-/* 模板切换器：10 个色板，点与点之间用「页面底 + 主色」双色区分 */
-.themebar { max-width:1100px; margin:0 auto; padding:0 20px 10px; display:flex; flex-wrap:wrap; gap:7px; align-items:center; font-size:.76rem; color:var(--muted); }
-.tsw { width:24px; height:24px; border-radius:50%; border:2px solid var(--line); background:#000; padding:0; cursor:pointer; overflow:hidden; display:inline-flex; }
-.tsw i { width:11px; height:11px; margin:1px 0 0 1px; display:block; border-radius:50%; }
-.tsw[data-on="1"] { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent); }
-.batch-chip { font-size:.68rem; font-weight:700; padding:2px 8px; border-radius:10px; color:#fff; }
-.batch-chip.b1 { background:#6c63ff; } .batch-chip.b2 { background:#0ea5a4; } .batch-chip.b3 { background:#d97706; }
-@media (max-width:600px){ .device{width:160px;height:229px;} .shots .device{width:120px;height:171px;} }
+a{color:var(--accent)}
+
+/* ── Topbar：两行，截图是主角，控制区不抢眼 ── */
+.topbar{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.tbar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);max-width:1180px;margin:0 auto;padding:12px 20px}
+.tbar+.tbar{padding-top:0}
+.t-title{font-size:1.15rem;font-weight:750;letter-spacing:.2px}
+.t-title small{display:block;font-size:.74rem;font-weight:450;color:var(--muted)}
+.t-stats{margin-left:auto;display:flex;flex-wrap:wrap;gap:var(--sp-3);align-items:center;font-size:.76rem;color:var(--muted)}
+.chip{background:var(--accent);color:var(--on-accent);padding:3px 10px;border-radius:var(--r-pill,999px);font-weight:750;font-size:.74rem}
+.t-stats b{color:var(--ink);font-weight:650}
+
+.filterbar{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center;max-width:1180px;margin:0 auto;padding:0 20px 10px}
+.fbtn{border:1px solid var(--line);background:transparent;color:var(--muted);padding:5px 13px;border-radius:var(--r-pill,999px);font-size:.8rem;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.fbtn:hover{color:var(--ink);border-color:var(--accent)}
+.fbtn.active{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:650}
+.fcheck{display:flex;align-items:center;gap:5px;font-size:.8rem;color:var(--muted);cursor:pointer;margin-left:var(--sp-2)}
+
+/* 外观（主题切换）默认收起，不占首屏 */
+.opts{max-width:1180px;margin:0 auto;padding:0 20px 8px;font-size:.76rem;color:var(--muted)}
+.opts summary{cursor:pointer;user-select:none;width:max-content}
+.opts summary:hover{color:var(--accent)}
+.themebar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.tsw{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);background:#000;padding:0;cursor:pointer;overflow:hidden;display:inline-flex}
+.tsw i{width:10px;height:10px;margin:1px 0 0 1px;display:block;border-radius:50%}
+.tsw[data-on="1"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+
+/* ── Content ── */
+.wrap{max-width:1180px;margin:0 auto;padding:var(--sp-4) 20px}
+.group{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);margin-bottom:var(--sp-4);overflow:hidden}
+.group-head{display:flex;align-items:center;justify-content:space-between;padding:12px var(--sp-4);cursor:pointer;user-select:none}
+.group-head:hover{background:rgba(126,200,227,.05)}
+.group-head h2{font-size:.98rem;font-weight:700}
+.group-head .count{color:var(--muted);font-size:.78rem}
+.group-body{padding:0 var(--sp-4) var(--sp-3)}
+
+.card{display:grid;grid-template-columns:236px minmax(0,1fr);gap:var(--sp-5);align-items:start;padding:var(--sp-4) 0;border-top:1px solid var(--line)}
+.card:first-child{border-top:none}
+/* 方屏画框：小圆角矩形，不用胶囊 */
+.device{width:236px;height:337px;border-radius:18px;background:#0b0b12;padding:7px;overflow:hidden}
+.device img{width:100%;height:100%;object-fit:cover;border-radius:12px;display:block;cursor:zoom-in}
+.device.empty{display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);font-size:.8rem}
+.shots{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.shots .device{width:150px;height:214px;border-radius:14px;padding:5px}
+.shots .device img{border-radius:10px}
+
+.info{min-width:0}
+.p-name{font-size:1.02rem;font-weight:720;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.tag{font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:var(--r-pill,999px);background:rgba(126,200,227,.14);color:var(--accent);white-space:nowrap}
+.tag.premium{background:rgba(212,162,76,.16);color:var(--premium)}
+.tag.issue{background:rgba(255,107,107,.15);color:var(--err)}
+.entry{margin-top:6px;font-size:.84rem;color:var(--muted)}
+.entry b{color:var(--ink);font-weight:600}
+
+/* 长信息一律折叠：需要时展开，默认只看到截图+名称+入口 */
+.more{margin-top:var(--sp-2);font-size:.82rem}
+.more summary{cursor:pointer;color:var(--accent);font-size:.78rem;width:max-content;user-select:none}
+.more summary:hover{text-decoration:underline}
+.more-body{margin-top:var(--sp-2);padding:var(--sp-3);background:rgba(0,0,0,.16);border-radius:var(--r-md)}
+.more-body .line{margin-bottom:6px}
+.more-body .line:last-child{margin-bottom:0}
+.more-body b{color:var(--ink);font-weight:650}
+.pts{padding-left:18px;margin-top:3px;color:var(--muted)}
+.pts li{margin-bottom:2px}
+.checklist{margin-top:3px}
+.checklist div{margin-bottom:2px}
+.ok{color:var(--ok)}.err{color:var(--err);font-weight:600}.pend{color:var(--warn)}
+.meta{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);color:var(--muted);font-size:.74rem}
+.fb-link{display:inline-block;margin-top:var(--sp-2);font-size:.76rem;text-decoration:none;border:1px solid var(--line);border-radius:var(--r-pill,999px);padding:2px 10px}
+.fb-link:hover{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+
+.footer{text-align:center;color:var(--muted);font-size:.78rem;padding:var(--sp-6) 20px;line-height:1.9}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:50;cursor:zoom-out}
+.lightbox.show{display:flex}
+.lightbox img{max-width:92vw;max-height:92vh;border-radius:var(--r-lg)}
+
+@media(max-width:680px){
+  .card{grid-template-columns:1fr;gap:var(--sp-3)}
+  .device{width:180px;height:257px}
+  .shots .device{width:120px;height:171px}
+  .t-stats{margin-left:0}
+}
 </style>
 </head>
 <body>
 <div class="topbar">
-  <div class="topbar-inner">
-    <div class="t-title">Ev课程表 · UI 截图档案<small>手环 10 Pro（336×480 方屏）· 排障索引</small></div>
-    <div class="t-meta">
+  <div class="tbar">
+    <div class="t-title">Ev课程表 · UI 截图档案<small>手环 10 Pro · 336×480 方屏 · 排障索引</small></div>
+    <div class="t-stats">
       <span class="chip" id="verChip"></span>
-      <span>截图时间 <b id="capTime"></b></span>
-      <span>页面更新 <b id="pageTime"></b></span>
       <span id="shotStat"></span>
     </div>
   </div>
-  <div class="filterbar" id="filterbar"></div>
-  <div class="filterbar" id="siteNav"></div>
-  <div class="themebar" id="themeBar"></div>
-  <div class="legend" id="batchLegend"></div>
+  <div class="tbar">
+    <div class="filterbar" id="filterbar" style="padding:0"></div>
+    <div class="filterbar" id="siteNav" style="padding:0"></div>
+  </div>
+  <details class="opts">
+    <summary>外观 · 主题切换</summary>
+    <div class="themebar" id="themeBar"></div>
+  </details>
 </div>
 <div class="wrap" id="app"></div>
 <div class="footer">
   Ev课程表 · UI 截图档案（手环 10 Pro · 方屏 336×480）<br>
-  应用版本随每页档案标注；高级版页面以「未解锁」演示态采集，仅供对照参考<br>
-  遇到问题？<a href="/feedback.html" style="color:var(--accent)">前往 帮助与反馈</a>
+  <span id="footerNote"></span><br>
+  遇到问题？<a href="/feedback.html">前往 帮助与反馈</a>
 </div>
 <div class="lightbox" id="lightbox" onclick="hideLightbox()"><img id="lightboxImg" src=""></div>
 <script>
@@ -118,11 +145,11 @@ function hasIssuePage(p){
   for(var i=0;i<ks.length;i++){ if(issueLevel(c[ks[i]])==='err') return true; }
   return false;
 }
-/* 本档案仅收录 10 Pro（336×480 方屏）实拍，图源固定 /images/ev-schedule-10pro/ */
+/* 图源固定 /images/ev-schedule-10pro/；shot-unit 的 data-* 供 review-widget 挂载，勿改 */
 function renderShots(p){
   var shots = p.shots;
   if(!shots || !shots.length){
-    return '<div class="shots"><div class="device empty"><div class="ph">待采集<br><span style="font-size:.72rem">尚无截图</span></div></div></div>';
+    return '<div class="shots"><div class="device empty">待采集<br><span style="font-size:.72rem">尚无截图</span></div></div>';
   }
   var html = '<div class="shots">';
   for(var i=0;i<shots.length;i++){
@@ -144,39 +171,40 @@ function renderCheck(check){
   }
   return html + '</div>';
 }
-function renderMeta(shots, why){
-  if(!shots || !shots.length){
-    return '<div class="meta">未采集'+(why ? ' · '+why : '')+'</div>';
-  }
+function renderDetails(p){
+  var d = '<div class="more-body">';
+  if(p.usage) d += '<div class="line"><b>用途</b> '+p.usage+'</div>';
+  if(p.entry) d += '<div class="line"><b>入口</b> '+p.entry+'</div>';
+  if(p.points && p.points.length) d += '<ul class="pts"><li>'+p.points.join('</li><li>')+'</li></ul>';
+  if(p.premiumNote) d += '<div class="line" style="color:var(--premium)">🔒 '+p.premiumNote+'</div>';
+  d += renderCheck(p.check);
   var html = '<div class="meta">截图记录：<br>';
+  var shots = p.shots || [];
   for(var i=0;i<shots.length;i++){
     var s = shots[i];
     html += '· '+s.state+' <b>v'+s.version+'</b> · '+s.at+'<br>';
   }
-  return html + '</div>';
+  if(!shots.length) html += '未采集'+(p.why ? ' · '+p.why : '');
+  d += html + '</div>';
+  d += '<a class="fb-link" href="/feedback.html?type=ui&page='+encodeURIComponent(p.name)+'">反馈此页</a></div>';
+  return '<details class="more"><summary>详情 · 用途 / 要点 / 检查 / 记录</summary>'+d+'</details>';
 }
 function renderCard(p){
   var card = document.createElement('div');
   card.className = 'card';
   card.setAttribute('data-group', p.group);
-  var bi = Math.floor((p.__idx || 0) / 10) + 1; if(bi > 3) bi = 3;
-  card.setAttribute('data-batch', bi);
   if(hasIssuePage(p)) card.setAttribute('data-issue', '1');
   var left = document.createElement('div');
   left.innerHTML = renderShots(p);
   var info = document.createElement('div');
   info.className = 'info';
-  var badges = '<span class="batch-chip b'+bi+'">第'+bi+'批</span>';
-  if(p.premium) badges += '<span class="badge-premium">高级版</span>';
-  if(hasIssuePage(p)) badges += '<span class="badge-issue">已知问题</span>';
-  var html = '<div class="p-name">'+p.name+badges+'</div>';
-  html += '<div class="row"><a class="fb-link" href="/feedback.html?type=ui&page='+encodeURIComponent(p.name)+'">反馈此页</a></div>';
-  if(p.usage) html += '<div class="row"><span class="k">用途</span>'+p.usage+'</div>';
-  if(p.entry) html += '<div class="row"><span class="k">入口</span>'+p.entry+'</div>';
-  if(p.points && p.points.length) html += '<div class="pts"><li>'+p.points.join('</li><li>')+'</li></div>';
-  if(p.premiumNote) html += '<div class="row" style="color:#b8860b">🔒 '+p.premiumNote+'</div>';
-  html += renderCheck(p.check);
-  html += renderMeta(p.shots, p.why);
+  var v = (p.shots && p.shots[0]) ? p.shots[0].version : '';
+  var tags = v ? '<span class="tag">v'+v+'</span>' : '';
+  if(p.premium) tags += '<span class="tag premium">高级版</span>';
+  if(hasIssuePage(p)) tags += '<span class="tag issue">已知问题</span>';
+  var html = '<div class="p-name">'+p.name+tags+'</div>';
+  if(p.entry) html += '<div class="entry"><b>入口</b> · '+p.entry+'</div>';
+  html += renderDetails(p);
   info.innerHTML = html;
   card.appendChild(left); card.appendChild(info);
   return card;
@@ -212,12 +240,13 @@ function applyFilter(){
       var c = cards[j]; var show = true;
       if(currentGroup && c.getAttribute('data-group') !== currentGroup) show = false;
       if(onlyIssue && c.getAttribute('data-issue') !== '1') show = false;
-      c.style.display = show ? 'flex' : 'none';
+      c.style.display = show ? 'grid' : 'none';
       if(show) anyVisible = true;
     }
     g.style.display = anyVisible ? 'block' : 'none';
   }
-  var btns = document.getElementsByClassName('fbtn');
+  /* 只改本页筛选按钮，别碰 site-nav 注入的 .fbtn */
+  var btns = document.querySelectorAll('#filterbar .fbtn');
   for(var k=0;k<btns.length;k++){ btns[k].className = 'fbtn' + (btns[k].getAttribute('data-g') === currentGroup ? ' active' : ''); }
 }
 function buildFilter(){
@@ -248,7 +277,7 @@ function openLightbox(el){
   document.getElementById('lightbox').className = 'lightbox show';
 }
 function hideLightbox(){ document.getElementById('lightbox').className = 'lightbox'; }
-/* ---------- 10 套 App 模板（配色原样取自 class-schedule/src/data/store.js 的 THEMES）---------- */
+/* ── 主题切换（保留功能，默认收进"外观"折叠）── */
 var THEME_SET = [
   {k:'blue',   n:'深空蓝',  bg:'#1a1a2e', card:'#16213e', ink:'#ffffff', mut:'#888899', line:'#2a2a5a', acc:'#7ec8e3', on:'#10202e'},
   {k:'green',  n:'翡翠绿',  bg:'#1a2e1a', card:'#1a3a1a', ink:'#ffffff', mut:'#889988', line:'#2a4a2a', acc:'#7ec8a0', on:'#0f2a1a'},
@@ -261,20 +290,6 @@ var THEME_SET = [
   {k:'forest', n:'墨绿护眼', bg:'#1a2a1a', card:'#0a1a0a', ink:'#c0d0c0', mut:'#6a8a6a', line:'#0a2a0a', acc:'#6a9a6a', on:'#0a1a0a'},
   {k:'amber',  n:'琥珀金',  bg:'#2a1a0a', card:'#3a2a1a', ink:'#f0e0c0', mut:'#b09070', line:'#4a3a2a', acc:'#d4a060', on:'#1a1000'}
 ];
-function hex2rgb(h){ h = h.replace('#',''); return [parseInt(h.substr(0,2),16), parseInt(h.substr(2,2),16), parseInt(h.substr(4,2),16)]; }
-function rgb2hsl(r,g,b){
-  r/=255; g/=255; b/=255;
-  var mx=Math.max(r,g,b), mn=Math.min(r,g,b), d=mx-mn, l=(mx+mn)/2, h=0, s=0;
-  if(d){ s = (l>0.5) ? d/(2-mx-mn) : d/(mx+mn);
-    if(mx===r) h=((g-b)/d+(g<b?6:0)); else if(mx===g) h=(b-r)/d+2; else h=(r-g)/d+4; h*=60; }
-  return [h,s,l];
-}
-function hsl2rgb(h,s,l){
-  h=((h%360)+360)%360; s=Math.max(0,Math.min(1,s)); l=Math.max(0,Math.min(1,l));
-  var c=(1-Math.abs(2*l-1))*s, x=c*(1-Math.abs((h/60)%2-1)), m=l-c/2, o;
-  if(h<60) o=[c,x,0]; else if(h<120) o=[x,c,0]; else if(h<180) o=[0,c,x]; else if(h<240) o=[0,x,c]; else if(h<300) o=[x,0,c]; else o=[c,0,x];
-  return [Math.round((o[0]+m)*255), Math.round((o[1]+m)*255), Math.round((o[2]+m)*255)];
-}
 function applyTheme(k){
   var t = THEME_SET[0], i;
   for(i=0;i<THEME_SET.length;i++){ if(THEME_SET[i].k === k) t = THEME_SET[i]; }
@@ -287,59 +302,31 @@ function applyTheme(k){
   s.setProperty('--line', t.line);
   s.setProperty('--accent', t.acc);
   s.setProperty('--on-accent', t.on);
-  var acc = hex2rgb(t.acc), h = rgb2hsl(acc[0], acc[1], acc[2]), c1 = acc, c2, c3;
-  if(h[1] < 0.15){
-    // 主色接近灰（暗夜黑/深空灰）时色相旋转无效（三批会撞成同色），兜底用固定三色
-    c2 = [94,200,216]; c3 = [224,160,94];
-  } else {
-    c2 = hsl2rgb(h[0]+38, h[1], h[2]);
-    c3 = hsl2rgb(h[0]-38, h[1], h[2]);
-  }
-  s.setProperty('--b1', 'rgb('+c1.join(',')+')');
-  s.setProperty('--b2', 'rgb('+c2.join(',')+')');
-  s.setProperty('--b3', 'rgb('+c3.join(',')+')');
-  s.setProperty('--b1bg', 'rgba('+c1.join(',')+',0.07)');
-  s.setProperty('--b2bg', 'rgba('+c2.join(',')+',0.07)');
-  s.setProperty('--b3bg', 'rgba('+c3.join(',')+',0.07)');
   var sw = document.getElementsByClassName('tsw');
   for(i=0;i<sw.length;i++){ sw[i].setAttribute('data-on', sw[i].getAttribute('data-k') === k ? '1' : '0'); }
-  var lbl = document.getElementById('themeName'); if(lbl) lbl.textContent = t.n;
   try { localStorage.setItem('g10p-theme', k); } catch(_) {}
 }
 function buildThemeBar(){
   var bar = document.getElementById('themeBar'); if(!bar) return;
-  var h = '<span>模板（10 套 · 点击换肤）</span>', i;
+  var h = '<span>点击色板换肤</span>', i;
   for(i=0;i<THEME_SET.length;i++){
     var t = THEME_SET[i];
     h += '<button class="tsw" data-k="'+t.k+'" title="'+t.n+'" onclick="applyTheme(\''+t.k+'\')" style="background:'+t.bg+'"><i style="background:'+t.acc+'"></i></button>';
   }
-  h += '<span id="themeName"></span>';
   bar.innerHTML = h;
 }
-function buildLegend(){
-  var el = document.getElementById('batchLegend'); if(!el) return;
-  var cols = {1:'#6c63ff',2:'#0ea5a4',3:'#d97706'};
-  var ranges = {1:'第 1–10 页',2:'第 11–20 页',3:'第 21–27 页'};
-  var h = '<span>批次色带（每 10 页换一套配色）</span>';
-  for(var b=1;b<=3;b++){ h += '<span class="lg"><span class="dot" style="background:'+cols[b]+'"></span>第'+b+'批 · '+ranges[b]+'</span>'; }
-  el.innerHTML = h;
-}
 function render(){
-  for(var x=0;x<DATA.pages.length;x++){ DATA.pages[x].__idx = x; }
   buildThemeBar();
   var tk = 'blue'; try { tk = localStorage.getItem('g10p-theme') || 'blue'; } catch(_) {}
   applyTheme(tk);
   document.getElementById('verChip').textContent = 'v'+DATA.watchApp.version+' ('+DATA.watchApp.versionCode+')';
-  document.getElementById('capTime').textContent = DATA.capturedAt || DATA.pageUpdatedAt;
-  document.getElementById('pageTime').textContent = DATA.pageUpdatedAt;
   var np = 0, pagesPro = 0, pagesPending = 0;
   for(var q=0;q<DATA.pages.length;q++){
     var n = (DATA.pages[q].shots || []).length;
     if(n){ np += n; pagesPro++; } else { pagesPending++; }
   }
-  var stat = document.getElementById('shotStat');
-  if(stat) stat.innerHTML = '<b style="color:#0ea5a4">10 Pro 实拍 '+np+' 张 / '+pagesPro+' 页</b> · 待采集 '+pagesPending+' 页';
-  buildLegend();
+  document.getElementById('shotStat').innerHTML = '<b>'+np+' 张实拍 / '+pagesPro+' 页</b>'+(pagesPending ? ' · '+pagesPending+' 页待采' : '');
+  document.getElementById('footerNote').textContent = '截图采集 '+(DATA.capturedAt || DATA.pageUpdatedAt)+' · 应用 v'+DATA.watchApp.version+' ('+DATA.watchApp.versionCode+')';
   buildFilter();
   var groups = uniqueGroups();
   var app = document.getElementById('app');
@@ -348,7 +335,6 @@ function render(){
   for(var j=0;j<groups.length;j++){ app.appendChild(renderGroup(groups[j], byGroup[groups[j]])); }
 }
 render();
-
 </script>
 <!-- 型号声明：本页只服务手环 10 Pro 这一个型号；统计与反馈都按它隔离 -->
 <script>
@@ -369,7 +355,6 @@ window.UI_REVIEW_MODEL = { projectId: "ev-schedule-watch10pro", model: "小米�
   } catch(_) {}
 })();
 </script>
-<!-- 全站统一访客埋点（P2/D2）：本页此前漏埋，纳入「站内」分组 -->
 <script src="/js/track.js" data-group="home"></script>
 </body>
 </html>
