@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width initial-scale=1.0">
+<title>EV 课程联动表盘 · 独立展示页</title>
+<meta name="description" content="EV课程表课程联动表盘独立展示页：4 款成品 .face 表盘、联动原理、安装前提与下载入口。抬手就知道上什么课。">
+<style>
+:root{
+  --bg:#0b1020; --bg-2:#121a30; --surface:#19233d; --surface-2:#212d4b;
+  --line:rgba(148,163,184,.18); --ink:#eef2ff; --ink-dim:#a5b0c8;
+  --brand:#7c6cff; --brand-2:#a78bfa; --accent:#34d3a6; --warn:#fbbf24;
+  --radius:16px; --shadow:0 18px 50px rgba(0,0,0,.38);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:radial-gradient(1200px 700px at 78% -10%,rgba(124,108,255,.22),transparent 62%),
+             radial-gradient(900px 600px at 5% 30%,rgba(52,211,166,.10),transparent 58%),
+             var(--bg);
+  color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+  line-height:1.65;min-height:100vh;-webkit-font-smoothing:antialiased;
+}
+a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;color:#000;padding:8px 14px;z-index:99}
+.skip:focus{left:8px;top:8px}
+:focus-visible{outline:2px solid var(--brand-2);outline-offset:3px;border-radius:4px}
+
+.top{padding:26px 0 8px}
+.top-in{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.2px}
+.logo i{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 14px var(--accent)}
+.back{font-size:.86rem;color:var(--ink-dim);text-decoration:none;border:1px solid var(--line);padding:7px 13px;border-radius:99px}
+.back:hover{color:var(--ink);border-color:var(--brand-2)}
+
+.hero{padding:58px 0 26px}
+.kicker{display:inline-flex;align-items:center;gap:9px;font-size:.78rem;font-weight:700;color:var(--accent);letter-spacing:1.2px;text-transform:uppercase}
+.kicker:before{content:"";width:22px;height:2px;background:var(--accent)}
+h1{font-size:clamp(2.1rem,5.4vw,3.4rem);line-height:1.18;margin:16px 0 14px;letter-spacing:-1px;font-weight:850}
+h1 em{font-style:normal;color:var(--brand-2)}
+.lead{font-size:1.06rem;color:var(--ink-dim);max-width:660px}
+.facts{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+.fact{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 15px;font-size:.84rem;color:var(--ink-dim)}
+.fact b{color:var(--ink);font-size:1rem;margin-right:5px}
+
+.notice{margin:28px 0 0;background:rgba(251,191,36,.09);border:1px solid rgba(251,191,36,.34);border-radius:14px;padding:15px 18px;color:#fde68a;font-size:.9rem}
+.notice b{color:#fff}
+
+section{padding:44px 0;border-top:1px solid var(--line)}
+.sec-head{margin-bottom:24px}
+.sec-no{font-size:.76rem;color:var(--brand-2);font-weight:800;letter-spacing:1.6px}
+h2{font-size:clamp(1.45rem,3.4vw,2rem);letter-spacing:-.5px;margin:7px 0 8px;line-height:1.3}
+.sub{color:var(--ink-dim);font-size:.95rem;max-width:720px}
+
+.cmp{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.cmp-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px}
+.cmp-card.bad{border-color:rgba(148,163,184,.25)}
+.cmp-card.good{border-color:rgba(52,211,166,.38);background:linear-gradient(160deg,rgba(52,211,166,.08),var(--surface) 62%)}
+.cmp-card h3{font-size:1.05rem;margin-bottom:12px}
+.cmp-card .tag{display:inline-block;font-size:.72rem;padding:3px 9px;border-radius:99px;margin-bottom:9px;background:rgba(148,163,184,.14);color:var(--ink-dim)}
+.cmp-card.good .tag{background:rgba(52,211,166,.16);color:#6ee7c4}
+.cmp-card ul{list-style:none;display:grid;gap:7px}
+.cmp-card li{font-size:.88rem;color:var(--ink-dim);padding-left:18px;position:relative}
+.cmp-card li:before{content:"·";position:absolute;left:5px;color:var(--brand-2);font-weight:900}
+.verdict{margin-top:16px;text-align:center;color:var(--ink-dim);font-size:.92rem}
+.verdict b{color:var(--ink)}
+
+.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;counter-reset:step}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px;position:relative;counter-increment:step}
+.step:before{content:"0" counter(step);display:block;font-size:.78rem;font-weight:800;color:var(--accent);margin-bottom:10px}
+.step h3{font-size:1rem;margin-bottom:7px}
+.step p{font-size:.87rem;color:var(--ink-dim)}
+.foot-note{margin-top:16px;font-size:.86rem;color:var(--ink-dim);text-align:center}
+.foot-note b{color:var(--accent)}
+
+.faces{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+.face{background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;transition:transform .22s,border-color .22s,box-shadow .22s}
+.face:hover{transform:translateY(-4px);border-color:rgba(124,108,255,.55);box-shadow:var(--shadow)}
+.face-shot{background:linear-gradient(150deg,#0e162b,#1b2540);display:flex;align-items:center;justify-content:center;padding:22px 20px;min-height:300px}
+.face-shot img{max-height:270px;max-width:100%;width:auto;border-radius:22px;box-shadow:0 14px 34px rgba(0,0,0,.42)}
+.badge{position:absolute;top:12px;left:12px;font-size:.7rem;background:rgba(11,16,32,.82);border:1px solid var(--line);border-radius:99px;padding:4px 10px;color:var(--ink-dim)}
+.shot-wrap{position:relative;width:100%;display:flex;justify-content:center}
+.face-body{padding:20px 22px 22px;flex:1;display:flex;flex-direction:column}
+.face-title{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+.face-title h3{font-size:1.16rem;letter-spacing:-.2px}
+.style{font-size:.74rem;color:var(--brand-2);background:rgba(124,108,255,.13);border:1px solid rgba(124,108,255,.28);border-radius:99px;padding:3px 9px}
+.face p{font-size:.87rem;color:var(--ink-dim);margin:10px 0 14px;flex:1}
+.specs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px}
+.spec{font-size:.73rem;color:var(--ink-dim);border:1px solid var(--line);border-radius:7px;padding:3px 8px}
+.dl{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:var(--brand);color:#fff;text-decoration:none;font-weight:700;font-size:.87rem;border-radius:10px;padding:11px 16px;transition:background .18s,transform .18s}
+.dl:hover{background:#6d5cf0;transform:translateY(-1px)}
+.dl.alt{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.dl.alt:hover{background:var(--surface-2)}
+.note{font-size:.74rem;color:var(--ink-dim);margin-top:9px}
+
+.more{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}
+.chip{background:var(--surface);border:1px dashed rgba(148,163,184,.35);border-radius:12px;padding:14px;font-size:.85rem}
+.chip b{display:block;margin-bottom:4px;font-size:.9rem}
+
+.req{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.req-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.req-card h3{font-size:.95rem;margin-bottom:7px;color:var(--accent)}
+.req-card p{font-size:.86rem;color:var(--ink-dim)}
+.cta{margin-top:22px;display:flex;gap:12px;flex-wrap:wrap}
+.cta a{font-size:.9rem;text-decoration:none}
+
+footer{padding:34px 0 44px;border-top:1px solid var(--line);color:var(--ink-dim);font-size:.84rem;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+footer a{color:var(--brand-2);text-decoration:none}
+footer a:hover{text-decoration:underline}
+
+@media(max-width:760px){
+  .cmp,.faces,.req{grid-template-columns:1fr}
+  .flow,.more{grid-template-columns:1fr}
+  .hero{padding:38px 0 18px}
+  .face-shot{min-height:250px}
+  .face-shot img{max-height:220px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="top">
+  <div class="wrap top-in">
+    <div class="logo"><i aria-hidden="true"></i>EV 课程联动表盘</div>
+    <a class="back" href="/">← 返回全站目录</a>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap">
+    <div class="hero">
+      <span class="kicker">Course-linked Watch Faces · 独立展示</span>
+      <h1>抬手之间，<em>课表就在表盘上</em></h1>
+      <p class="lead">普通表盘只画时间；联动表盘读你手环里的真实课表——正在上什么、还剩几分钟、下一节是什么，抬手一秒全部看见。</p>
+      <div class="facts">
+        <span class="fact"><b>4</b>款成品 .face 包</span>
+        <span class="fact"><b>7</b>款标记「已接入」</span>
+        <span class="fact"><b>1</b>款快应用内置课程表盘</span>
+        <span class="fact"><b>0</b>联网 · 全在手环本地闭环</span>
+      </div>
+      <p class="notice">口径说明：<b>4 款</b>有正式下载直链（EV Class / Monika EV / EV Analog / EV Quartz）；图库另有 <b>3 款</b>标记「已接入」但暂无成品包（EV Aurora / EV Quartz R / Oneline）；快应用内还内置 <b>1 款</b>课程表盘，直接读本地课表数据。早期「2 款」的说法已过时。</p>
+    </div>
+  </div>
+
+  <section id="what">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-no">01 / 差在哪</span><h2>普通表盘画时间，联动表盘读课表</h2>
+        <p class="sub">区别不在好不好看，而在于有没有一条数据通道：课表能不能从快应用走到表盘上。</p></div>
+      <div class="cmp">
+        <div class="cmp-card bad"><span class="tag">普通表盘</span><h3>一张会走动的海报</h3>
+          <ul><li>只有时间、日期、步数、电量等系统数据</li><li>你改了课表，它完全不知道</li><li>想看课：解锁 → 打开应用 → 翻页，三四步</li><li>换表盘只是换张图，信息量不变</li></ul></div>
+        <div class="cmp-card good"><span class="tag">EV 联动表盘</span><h3>一块会读课表的仪表盘</h3>
+          <ul><li>显示「上课中 · 语文 · 已上 10 分 · 下节数学」</li><li>快应用里改课，表盘自动跟着变</li><li>抬手 1 秒，课程信息和时间同一眼看完</li><li>四种风格，课程信息长在各自的排版里</li></ul></div>
+      </div>
+      <p class="verdict">一句话：普通表盘是<b>海报</b>，联动表盘是<b>仪表盘</b>——它显示的是你的真实课表，不是写死的文字。</p>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-no">02 / 原理</span><h2>两个程序 + 一个文件，闭环在手环内部</h2>
+        <p class="sub">不经过服务器、不需要手机在旁边。链路只有三步。</p></div>
+      <div class="flow">
+        <div class="step"><h3>快应用写</h3><p>打开或改课时，EV课程表把今日课表整理成几 KB 的文本，写进手环本地。</p></div>
+        <div class="step"><h3>手环存</h3><p>文件落在手表里，随课表更新被覆盖。课表数据始终归快应用所有，表盘只是消费者。</p></div>
+        <div class="step"><h3>表盘读</h3><p>亮屏时表盘读这份文件，用当前时间算出「上课中 / 距下课 / 下节」，按自己的排版画出来。</p></div>
+      </div>
+      <p class="foot-note">所以课表一改，回到表盘抬手一次就是新的；<b>换表盘、删表盘、重装表盘，课表都不会丢</b>。</p>
+    </div>
+  </section>
+
+  <section id="faces">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-no">03 / 四款成品</span><h2>四种风格，同一套联动</h2>
+        <p class="sub">均为小米手环 9（192×490 胶囊屏）成品包，装上即可切换；课程信息的位置和语气各不相同。</p></div>
+      <div class="faces">
+        <article class="face">
+          <div class="face-shot"><div class="shot-wrap"><span class="badge">自研 · 信息卡片</span><img src="/images/course-faces/ev-class.png" alt="EV Class 表盘：大字时间下方显示课程状态与进度条" loading="lazy"></div></div>
+          <div class="face-body"><div class="face-title"><h3>EV Class</h3><span class="style">上课提醒 · 深海蓝</span></div>
+            <p>大字时间下面就是课程状态，带一根上课进度条。「已上 / 下课还有几分」写得最细，适合总想知道还剩多久的人。</p>
+            <div class="specs"><span class="spec">v1.0.15</span><span class="spec">124 KB</span><span class="spec">进度条</span><span class="spec">下节预告</span></div>
+            <a class="dl" href="https://github.com/guomengtao/ev-class-face/releases/download/v1.5.0/class-band9-v1.0.15.face">下载 .face →</a></div>
+        </article>
+        <article class="face">
+          <div class="face-shot"><div class="shot-wrap"><span class="badge">基于开源 Monika</span><img src="/images/course-faces/monika-ev.png" alt="Monika EV 表盘：二次元插画底图上叠加课程信息" loading="lazy"></div></div>
+          <div class="face-body"><div class="face-title"><h3>Monika EV</h3><span class="style">二次元插画</span></div>
+            <p>基于开源表盘 Monika v1.2.0 注入联动，画面最足的一款。时间压在插画上，下方挤进上课与距下课两行，右下角电量。</p>
+            <div class="specs"><span class="spec">v1.2.0</span><span class="spec">739 KB</span><span class="spec">插画底</span><span class="spec">电量</span></div>
+            <a class="dl" href="https://github.com/guomengtao/ev-class-face/releases/download/v1.6.0/monika-ev-band9-v1.2.0.face">下载 .face →</a>
+            <p class="note">需较新固件 · 体积最大 · 底图版权归原作者</p></div>
+        </article>
+        <article class="face">
+          <div class="face-shot"><div class="shot-wrap"><span class="badge">自研 · 指针</span><img src="/images/course-faces/ev-analog.png" alt="EV Analog 表盘：白盘三针，课程信息在盘面下方" loading="lazy"></div></div>
+          <div class="face-body"><div class="face-title"><h3>EV Analog</h3><span class="style">白盘指针</span></div>
+            <p>一枚老实的白色指针表，三针读时间；课程三行小字安静地待在盘面下方。适合「手表就该是表」但又不想错过提醒的人。</p>
+            <div class="specs"><span class="spec">v1.0.8</span><span class="spec">124 KB</span><span class="spec">指针</span><span class="spec">极简课程行</span></div>
+            <a class="dl" href="https://github.com/guomengtao/ev-class-face/releases/download/v1.7.0/analog-band9-v1.0.8.face">下载 .face →</a></div>
+        </article>
+        <article class="face">
+          <div class="face-shot"><div class="shot-wrap"><span class="badge">自研 · 竖排</span><img src="/images/course-faces/ev-quartz.png" alt="EV Quartz 表盘：日期、分体大字时间、课程状态依次竖排" loading="lazy"></div></div>
+          <div class="face-body"><div class="face-title"><h3>EV Quartz</h3><span class="style">极简竖排</span></div>
+            <p>日期一行、巨型分体时分、科目与状态依次往下。体积只有 52 KB，视觉最干净、最省地方，适合杂志排版感。</p>
+            <div class="specs"><span class="spec">v1.0.13</span><span class="spec">52 KB</span><span class="spec">分体大字</span><span class="spec">最轻</span></div>
+            <a class="dl" href="https://github.com/guomengtao/ev-class-face/releases/download/v1.7.0/quartz-band9-v1.0.13.face">下载 .face →</a></div>
+        </article>
+      </div>
+      <div class="more">
+        <div class="chip"><b>EV Aurora</b>v1.0.20 · 星空视觉课程盘 · 图库已接入</div>
+        <div class="chip"><b>EV Quartz R</b>v1.0.14 · 圆屏石英课程盘 · 图库已接入</div>
+        <div class="chip"><b>Oneline</b>一行版 · 图库已接入</div>
+      </div>
+      <p class="note">以上 3 款已标记联动接入，暂无正式成品包；完整台账见 <a href="/face-gallery.html" style="color:var(--brand-2)">全部表盘图库 →</a></p>
+    </div>
+  </section>
+
+  <section id="start">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-no">04 / 前提</span><h2>它需要「两半」才成立：快应用 + 表盘</h2>
+        <p class="sub">表盘只负责显示，数据在快应用那边。只有两边都对上，联动才会生效。</p></div>
+      <div class="req">
+        <div class="req-card"><h3>设备</h3><p>小米手环 9（192×490 胶囊屏）。10 Pro 方屏在适配排期，暂不可用。</p></div>
+        <div class="req-card"><h3>快应用 ≥ v1.9.199</h3><p>老版本没有课表导出能力，联动数据产生不出来。覆盖安装不会丢课表与激活状态。</p></div>
+        <div class="req-card"><h3>装好先打开一次</h3><p>升级后打开 EV课程表、停在首页几秒，课表才会第一次写进手环。之后改课自动重写。</p></div>
+      </div>
+      <div class="cta">
+        <a class="dl" href="https://github.com/guomengtao/class-schedule/releases">去 Release 拿最新 .rpk →</a>
+        <a class="dl alt" href="https://astrobox.online/downloads/">AstroBox 安装器 →</a>
+        <a class="dl alt" href="/ev-face-promo.html">完整图文教程 →</a>
+        <a class="dl alt" href="/apk-download.html">安卓同步器下载 →</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <span>EV 课程联动表盘 · 独立展示页 · 页面内表盘图为效果示意，真实渲染以手表为准</span>
+  <span><a href="/">全站目录</a> · <a href="/ev20">版本介绍</a> · <a href="/face-gallery.html">表盘图库</a> · <a href="/feedback.html">帮助与反馈</a></span>
+</footer>
+</body>
+</html>
