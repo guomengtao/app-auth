@@ -678,7 +678,7 @@ function saveFailureRecord(reason, deviceId, redeemCode, productId, months, visi
   var now = Date.now();
   // 每次失败都给来源 IP 累计一次；达到阈值时该 IP 会在后续请求被 lib/brute-guard 拦下。
   // 用 background 之外的最简 fire-and-forget：不 await，避免给失败路径增加等待。
-  bruteGuard.noteFailure((visitorInfo && visitorInfo.ip) || "").catch(function (e) {
+  bruteGuard.noteFailure((visitorInfo && visitorInfo.ip) || "", deviceId || "").catch(function (e) {
     console.error("[activate] brute-guard count failed:", e && e.message);
   });
   var rnd = Math.random().toString(36).slice(2, 6);
@@ -794,16 +794,19 @@ module.exports = async (req, res) => {
   var geo = await geoPromise;
   // 撞库防护（第二层，与分钟级限流互补，见 lib/brute-guard.js）：
   // 同一 IP 当日激活失败累计超过阈值 → 后续请求直接 429，不再消耗后端查询。
-  var guardCheck = await bruteGuard.isBlocked(rateLimit.getClientIp(req));
+  var guardCheck = await bruteGuard.isBlocked(rateLimit.getClientIp(req), rawDeviceId || device || "");
   if (guardCheck.blocked) {
     // 2026-12-05：撞库拦截此前不留任何记录 —— 用户只看到「没激活成功，再点一次」，
     // 后台也查不到，12-05 工单就是靠翻 Redis 键名才定位到的。
     // ⚠️ 这里不能走 saveFailureRecord：它会再调 bruteGuard.noteFailure，导致封禁自我续期。
     var guardTs = Date.now();
     var guardKey = "auth:activation_failure:" + guardTs + ":" + Math.random().toString(36).slice(2, 6);
+    var guardScope = guardCheck.scope || "ip";
     var guardRecord = {
       status: "failure",
-      reason: "撞库防护拦截（尝试失败次数过多）",
+      reason: guardScope === "device"
+        ? "撞库防护拦截（本设备尝试失败次数过多）"
+        : "撞库防护拦截（本网络尝试失败次数过多）",
       device_id: rawDeviceId || "",
       device_id_full: rawDeviceId || "",
       redeem_code: rawRedeemCode || "",
@@ -812,7 +815,7 @@ module.exports = async (req, res) => {
       generated_at: guardTs,
       device_info: deviceInfo || null,
       visitor_info: visitorInfo || null,
-      guard: { blocked: true, retry_after_ms: guardCheck.retryAfterMs || 0 },
+      guard: { blocked: true, scope: guardScope, retry_after_ms: guardCheck.retryAfterMs || 0 },
     };
     Promise.all([
       redis.set(guardKey, JSON.stringify(guardRecord)),
@@ -820,10 +823,15 @@ module.exports = async (req, res) => {
     ]).catch(function (e) {
       console.error("[activate] guard-blocked record failed:", e && e.message);
     });
+    var guardMinutes = Math.max(1, Math.ceil((guardCheck.retryAfterMs || 0) / 60000));
     res.setHeader("Retry-After", Math.ceil(guardCheck.retryAfterMs / 1000));
     return res.status(429).json({
       success: false,
-      error: "尝试失败次数过多，请稍后再试",
+      error: guardScope === "device"
+        ? "本设备尝试失败次数过多，请 " + guardMinutes + " 分钟后再试（可换手机热点）"
+        : "本网络尝试失败次数过多，请 " + guardMinutes + " 分钟后再试，或换成手机流量",
+      guardScope: guardScope,
+      retryAfterMs: guardCheck.retryAfterMs || 0,
       debug: { visitor: visitorInfo, reason: "brute_force_guard" },
     });
   }
@@ -1209,6 +1217,9 @@ module.exports = async (req, res) => {
 
         rateLimit.clearDeviceRateLimit(device).catch(function () {});
 
+        // 激活成功即清零撞库计数（IP + 设备），避免「差一次就封」的悬崖效应
+        bruteGuard.resetOnSuccess(visitorInfo ? visitorInfo.ip : "", rawDeviceId || device).catch(function () {});
+
         return res.json({ success: true, activationCode: activationCodeReuse, debug: { visitor: visitorInfo, notification: "success", productId: productId, months: months } });
       }
 
@@ -1332,6 +1343,8 @@ module.exports = async (req, res) => {
         notify.logActivation({ ts: Date.now(), code: activationCodeNa, redeem: code, device: device, source: "user-na" }).catch(function () {});
 
         rateLimit.clearDeviceRateLimit(device).catch(function () {});
+
+        bruteGuard.resetOnSuccess(visitorInfo ? visitorInfo.ip : "", rawDeviceId || device).catch(function () {});
 
         return res.json({
           success: true,
@@ -1526,6 +1539,8 @@ module.exports = async (req, res) => {
     });
 
     notify.logActivation({ ts: Date.now(), code: activationCode, redeem: code, device: device, source: "user" }).catch(function () {});
+
+    bruteGuard.resetOnSuccess(visitorInfo ? visitorInfo.ip : "", rawDeviceId || device).catch(function () {});
 
     // Send response after push completes
     res.json({ success: true, activationCode: activationCode, debug: { visitor: visitorInfo, notification: "success", productId: productId, months: months } });
