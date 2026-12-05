@@ -796,6 +796,30 @@ module.exports = async (req, res) => {
   // 同一 IP 当日激活失败累计超过阈值 → 后续请求直接 429，不再消耗后端查询。
   var guardCheck = await bruteGuard.isBlocked(rateLimit.getClientIp(req));
   if (guardCheck.blocked) {
+    // 2026-12-05：撞库拦截此前不留任何记录 —— 用户只看到「没激活成功，再点一次」，
+    // 后台也查不到，12-05 工单就是靠翻 Redis 键名才定位到的。
+    // ⚠️ 这里不能走 saveFailureRecord：它会再调 bruteGuard.noteFailure，导致封禁自我续期。
+    var guardTs = Date.now();
+    var guardKey = "auth:activation_failure:" + guardTs + ":" + Math.random().toString(36).slice(2, 6);
+    var guardRecord = {
+      status: "failure",
+      reason: "撞库防护拦截（尝试失败次数过多）",
+      device_id: rawDeviceId || "",
+      device_id_full: rawDeviceId || "",
+      redeem_code: rawRedeemCode || "",
+      product_id: "",
+      duration_months: "",
+      generated_at: guardTs,
+      device_info: deviceInfo || null,
+      visitor_info: visitorInfo || null,
+      guard: { blocked: true, retry_after_ms: guardCheck.retryAfterMs || 0 },
+    };
+    Promise.all([
+      redis.set(guardKey, JSON.stringify(guardRecord)),
+      redis.sadd("auth:activation_failures", guardKey),
+    ]).catch(function (e) {
+      console.error("[activate] guard-blocked record failed:", e && e.message);
+    });
     res.setHeader("Retry-After", Math.ceil(guardCheck.retryAfterMs / 1000));
     return res.status(429).json({
       success: false,
@@ -1044,7 +1068,13 @@ module.exports = async (req, res) => {
     }
 
     if (info.used) {
-      if (info.used_device_id === deviceHash) {
+      // 设备同一性判定（2026-12-05）：hash 全等之外，再按「同一 MAC 的不同截断写法」比对。
+      // 旧记录没有 used_device_full 时退回 info.device_id_full；两者都没有才只认 hash。
+      var usedDeviceFull = String(info.used_device_full || info.device_id_full || "").trim();
+      var sameDeviceOwner = (info.used_device_id === deviceHash)
+        || crypto.deviceIdMatches(usedDeviceFull, rawDeviceId)
+        || crypto.deviceIdMatches(usedDeviceFull, device);
+      if (sameDeviceOwner) {
         var activationCodeReuse = crypto.generateActivationCode(
           productId,
           device,
@@ -1382,6 +1412,8 @@ module.exports = async (req, res) => {
       duration_months: months,
       used: true,
       used_device_id: deviceHash,
+      // 2026-12-05：同时记原始设备号，供后续按「同一 MAC 的不同截断写法」比对（见 crypto.deviceIdMatches）
+      used_device_full: String(rawDeviceId || device || "").toUpperCase(),
       generated_activation_code: activationCode,
       created_at: info.created_at || now,
       used_at: now,
