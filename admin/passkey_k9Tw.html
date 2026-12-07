@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>通行密钥 · 这台 Mac</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      min-height: 100vh; display: flex; align-items: flex-start; justify-content: center;
+      padding: 40px 20px;
+    }
+    .card {
+      background: rgba(255,255,255,0.97); border-radius: 24px; padding: 40px 36px;
+      max-width: 460px; width: 100%; box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+    }
+    h1 { font-size: 1.35rem; color: #1a1a2e; margin-bottom: 8px; }
+    .sub { font-size: .82rem; color: #888; line-height: 1.6; margin-bottom: 24px; }
+    .state { padding: 14px 16px; border-radius: 12px; font-size: .85rem; line-height: 1.6; margin-bottom: 20px; }
+    .state.on { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .state.off { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .state.load { background: #f5f3ff; color: #5b4bd6; border: 1px solid #ddd6fe; }
+    .meta { font-size: .78rem; color: #777; margin-top: 8px; line-height: 1.7; }
+    .btn {
+      width: 100%; padding: 15px; border-radius: 12px; font-size: 1rem; font-weight: 700;
+      cursor: pointer; border: 2px solid #1a1a2e; background: #1a1a2e; color: #fff;
+      transition: opacity .2s, transform .1s; margin-bottom: 12px;
+    }
+    .btn:hover { opacity: .86; }
+    .btn:active { transform: scale(.99); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn.ghost { background: #fff; color: #b91c1c; border-color: #fca5a5; }
+    .label-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .label-row input {
+      flex: 1; padding: 12px 14px; border: 1px solid #e2e2ec; border-radius: 10px;
+      font-size: .9rem; color: #1a1a2e; outline: none;
+    }
+    .label-row input:focus { border-color: #6c63ff; }
+    .msg { font-size: .8rem; margin-top: 10px; line-height: 1.6; display: none; }
+    .msg.ok { color: #047857; }
+    .msg.bad { color: #b91c1c; }
+    .back { display: block; margin-top: 18px; font-size: .8rem; color: #6c63ff; text-decoration: none; }
+    .back:hover { text-decoration: underline; }
+    .foot { margin-top: 22px; padding-top: 16px; border-top: 1px solid #eee; font-size: .72rem; color: #aaa; line-height: 1.7; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>用 Touch ID 登录</h1>
+    <p class="sub">在这台 Mac 上注册一枚通行密钥后，登录页会出现「用 Touch ID 登录」按钮，不必再走 Vercel 授权。</p>
+
+    <div class="state load" id="state">正在读取当前状态…</div>
+
+    <div class="label-row">
+      <input id="label" maxlength="60" placeholder="给这台设备起个名字（可留空）">
+    </div>
+
+    <button class="btn" id="regBtn">在这台 Mac 上注册通行密钥</button>
+    <button class="btn ghost" id="revokeBtn" style="display:none;">撤销全部通行密钥</button>
+
+    <p class="msg" id="msg"></p>
+
+    <a class="back" href="/admin/admin_Dx23.html">← 返回后台首页</a>
+
+    <div class="foot">
+      只保留 1 个凭据：在这里重新注册会直接顶掉旧的，旧的那份立刻失效。<br>
+      Vercel 授权入口始终保留，通行密钥出问题时仍可从登录页走原路径。
+    </div>
+  </div>
+
+  <script>
+    function b64urlToBuf(s) {
+      s = String(s).replace(/-/g, '+').replace(/_/g, '/');
+      var pad = s.length % 4;
+      if (pad) s += new Array(5 - pad).join('=');
+      var bin = atob(s);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes.buffer;
+    }
+
+    function bufToB64url(buf) {
+      var bytes = new Uint8Array(buf), bin = '';
+      for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function postJson(url, body) {
+      return fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify(body || {})
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) {
+          return { status: r.status, data: d };
+        });
+      });
+    }
+
+    function fmt(ts) {
+      if (!ts) return '从未';
+      var d = new Date(ts);
+      return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' +
+        ('0' + d.getDate()).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ':' +
+        ('0' + d.getMinutes()).slice(-2);
+    }
+
+    function showMsg(text, ok) {
+      var el = document.getElementById('msg');
+      el.textContent = text;
+      el.className = 'msg ' + (ok ? 'ok' : 'bad');
+      el.style.display = 'block';
+    }
+
+    function render(data) {
+      var st = document.getElementById('state');
+      var revoke = document.getElementById('revokeBtn');
+      var reg = document.getElementById('regBtn');
+      if (data.hasPasskey) {
+        st.className = 'state on';
+        st.innerHTML = '已注册：<b>' + (data.deviceLabel || '未命名设备') + '</b>' +
+          '<div class="meta">注册于 ' + fmt(data.createdAt) + ' · 最近使用 ' + fmt(data.lastUsedAt) + '</div>';
+        revoke.style.display = 'block';
+        reg.textContent = '重新注册（会顶掉当前凭据）';
+      } else {
+        st.className = 'state off';
+        st.textContent = '这台设备还没有通行密钥，登录时需要走 Vercel 授权。';
+        revoke.style.display = 'none';
+        reg.textContent = '在这台 Mac 上注册通行密钥';
+      }
+    }
+
+    function loadStatus() {
+      return postJson('/api/passkey?action=status', {}).then(function (x) {
+        if (x.status === 401) {
+          window.location.href = '/login_aXs12.html';
+          return;
+        }
+        if (x.status !== 200) throw new Error('读取状态失败');
+        render(x.data);
+      }).catch(function (e) {
+        var st = document.getElementById('state');
+        st.className = 'state off';
+        st.textContent = '读取状态失败：' + (e && e.message ? e.message : '未知错误');
+      });
+    }
+
+    function register() {
+      var reg = document.getElementById('regBtn');
+      var label = document.getElementById('label').value.trim();
+      reg.disabled = true;
+      reg.textContent = '等待 Touch ID…';
+
+      postJson('/api/passkey?action=reg-options', {}).then(function (x) {
+        if (x.status !== 200) throw new Error('无法获取注册参数（' + ((x.data && x.data.error) || x.status) + '）');
+        var o = x.data;
+        return navigator.credentials.create({
+          publicKey: {
+            challenge: b64urlToBuf(o.challenge),
+            rp: o.rp,
+            user: { id: b64urlToBuf(o.user.id), name: o.user.name, displayName: o.user.displayName },
+            pubKeyCredParams: o.pubKeyCredParams,
+            excludeCredentials: (o.excludeCredentials || []).map(function (c) {
+              return { id: b64urlToBuf(c.id), type: 'public-key', transports: c.transports };
+            }),
+            authenticatorSelection: o.authenticatorSelection,
+            attestation: o.attestation || 'none',
+            timeout: 60000
+          }
+        });
+      }).then(function (cred) {
+        if (!cred) throw new Error('已取消');
+        var r = cred.response;
+        return postJson('/api/passkey?action=reg-verify', {
+          label: label,
+          credential: {
+            id: cred.id,
+            rawId: bufToB64url(cred.rawId),
+            type: cred.type,
+            clientExtensionResults: cred.getClientExtensionResults ? cred.getClientExtensionResults() : {},
+            response: {
+              clientDataJSON: bufToB64url(r.clientDataJSON),
+              attestationObject: bufToB64url(r.attestationObject),
+              transports: r.getTransports ? r.getTransports() : []
+            }
+          }
+        });
+      }).then(function (x) {
+        if (x.status !== 200) throw new Error('注册未通过（' + ((x.data && x.data.error) || x.status) + '）');
+        showMsg('已注册成功。下次打开登录页就能用 Touch ID 进入。', true);
+        return loadStatus();
+      }).catch(function (e) {
+        showMsg((e && e.message) ? e.message : '注册失败', false);
+      }).then(function () {
+        reg.disabled = false;
+      });
+    }
+
+    function revoke() {
+      if (!confirm('撤销后这台设备无法再用 Touch ID 登录，需要重新注册。继续？')) return;
+      postJson('/api/passkey?action=revoke', {}).then(function (x) {
+        if (x.status !== 200) throw new Error('撤销失败');
+        showMsg('已撤销，登录页的 Touch ID 按钮会消失。', true);
+        return loadStatus();
+      }).catch(function (e) {
+        showMsg((e && e.message) ? e.message : '撤销失败', false);
+      });
+    }
+
+    document.getElementById('regBtn').addEventListener('click', register);
+    document.getElementById('revokeBtn').addEventListener('click', revoke);
+    loadStatus();
+  </script>
+</body>
+</html>

@@ -89,6 +89,21 @@
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L2 19.5h20L12 2z"/></svg>
       Sign in with Vercel
     </a>
+    <div id="passkeyBox" style="display:none;">
+      <div style="display:flex;align-items:center;gap:12px;margin:20px 0 14px;color:#bbb;font-size:.72rem;">
+        <span style="flex:1;height:1px;background:#ececf3;"></span>或<span style="flex:1;height:1px;background:#ececf3;"></span>
+      </div>
+      <button type="button" class="btn-login" id="passkeyBtn"
+        style="background:#fff;color:#1a1a2e;border:2px solid #1a1a2e;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M12 12.5a1.8 1.8 0 0 1 1.8 1.8v3.2a1.8 1.8 0 0 1-3.6 0v-3.2a1.8 1.8 0 0 1 1.8-1.8z"/>
+          <path d="M8.2 12.5V8.6a3.8 3.8 0 0 1 7.6 0v1.2"/>
+          <path d="M4.8 20.2c1.7-2.2 4.2-3.3 7.2-3.3s5.5 1.1 7.2 3.3"/>
+        </svg>
+        <span class="label">用这台 Mac 的 Touch ID 登录</span>
+      </button>
+      <p class="hint" id="passkeyError" style="display:none;color:#e53e3e;margin-top:10px;"></p>
+    </div>
     <p class="hint" id="loginError" style="display:none;color:#e53e3e;"></p>
 
     <a href="/" class="back-link">← 返回首页</a>
@@ -205,7 +220,106 @@
       document.getElementById('loginError').style.display = 'block';
     }
 
+    // ---- 通行密钥（Touch ID）登录 ----
+    // 只有在服务端已存有凭据时才显示入口；OAuth 按钮始终保留，任一路径都能进后台。
+    function b64urlToBuf(s) {
+      s = String(s).replace(/-/g, '+').replace(/_/g, '/');
+      var pad = s.length % 4;
+      if (pad) s += new Array(5 - pad).join('=');
+      var bin = atob(s);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes.buffer;
+    }
+
+    function bufToB64url(buf) {
+      var bytes = new Uint8Array(buf), bin = '';
+      for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function postJson(url, body) {
+      return fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify(body || {})
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) {
+          return { status: r.status, data: d };
+        });
+      });
+    }
+
+    function initPasskey() {
+      if (!window.PublicKeyCredential || !navigator.credentials) return;
+      postJson('/api/passkey?action=auth-options', {}).then(function (x) {
+        if (x.status === 200) {
+          document.getElementById('passkeyBox').style.display = 'block';
+        }
+      }).catch(function () {});
+    }
+
+    function passkeyLogin() {
+      var btn = document.getElementById('passkeyBtn');
+      var label = btn.querySelector('.label');
+      var err = document.getElementById('passkeyError');
+      var original = label.textContent;
+
+      err.style.display = 'none';
+      btn.disabled = true;
+      label.textContent = '等待 Touch ID…';
+
+      postJson('/api/passkey?action=auth-options', {}).then(function (x) {
+        if (x.status === 409) throw new Error('这台设备还没有注册通行密钥');
+        if (x.status !== 200) throw new Error('服务暂不可用');
+        var o = x.data;
+        return navigator.credentials.get({
+          publicKey: {
+            challenge: b64urlToBuf(o.challenge),
+            rpId: o.rpId,
+            allowCredentials: (o.allowCredentials || []).map(function (c) {
+              return { id: b64urlToBuf(c.id), type: 'public-key', transports: c.transports };
+            }),
+            userVerification: o.userVerification || 'required',
+            timeout: 60000
+          }
+        });
+      }).then(function (cred) {
+        if (!cred) throw new Error('已取消');
+        var r = cred.response;
+        return postJson('/api/passkey?action=auth-verify', {
+          credential: {
+            id: cred.id,
+            rawId: bufToB64url(cred.rawId),
+            type: cred.type,
+            clientExtensionResults: cred.getClientExtensionResults ? cred.getClientExtensionResults() : {},
+            response: {
+              clientDataJSON: bufToB64url(r.clientDataJSON),
+              authenticatorData: bufToB64url(r.authenticatorData),
+              signature: bufToB64url(r.signature),
+              userHandle: r.userHandle ? bufToB64url(r.userHandle) : undefined
+            }
+          }
+        });
+      }).then(function (x) {
+        if (x.status !== 200) {
+          throw new Error('验签未通过（' + ((x.data && x.data.error) || x.status) + '）');
+        }
+        window.location.href = (x.data && x.data.next) || '/admin/admin_Dx23.html';
+      }).catch(function (e) {
+        err.textContent = (e && e.message) ? e.message : '登录失败';
+        err.style.display = 'block';
+        btn.disabled = false;
+        label.textContent = original;
+      });
+    }
+
+    var passkeyBtn = document.getElementById('passkeyBtn');
+    if (passkeyBtn) passkeyBtn.addEventListener('click', passkeyLogin);
+
     checkAuth();
+    initPasskey();
   </script>
 </body>
 </html>
