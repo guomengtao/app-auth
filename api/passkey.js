@@ -26,7 +26,7 @@ var CRED_KEY = "passkey:credential";
 var CHALLENGE_KEY = "passkey:challenge";
 
 var CHALLENGE_TTL = 5 * 60 * 1000; // 挑战 5 分钟有效
-var TOKEN_TTL_SEC = 7 * 24 * 60 * 60; // 通行密钥登录后 7 天免密
+var TOKEN_TTL_SEC = 30 * 24 * 60 * 60; // 通行密钥登录后 30 天免密（且每次访问滑动续期，见 middleware.js）
 
 function json(res, code, obj) {
   res.statusCode = code;
