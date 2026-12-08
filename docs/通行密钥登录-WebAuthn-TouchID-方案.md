@@ -148,3 +148,11 @@ macOS 上 WebAuthn 的私钥生成在 Secure Enclave 里、**导不出**，但**
 - `vercel link --yes --project app-auth` 跑完只写 `.env.local`，不落 `project.json`。
 
 **结论：这个仓库优先用 `git push` 触发 Vercel 自动构建**，比 CLI 可靠，30 秒生效。判断是否生效就用 `action=auth-options` 轮询，从 404 变 409 即新版本已经跑起来。
+
+## 有效期与滑动续期（2026-12-08 追加）
+
+- 通行密钥登录签发 **30 天** 的 `token` cookie（原为 7 天）。
+- `middleware.js` 在每次访问 `/admin/*` 时判断：若会话 `provider === "passkey"` 且距上次签发已超过 **24 小时**，就重签一张满 30 天的 cookie 回写。效果是「两周用一次就永不过期」；闲置超过 30 天自动失效。
+- 只给 passkey 会话续期；OAuth 会话仍是 24 小时，不把「授权登录」变成长期免密。
+- **同时修复**：中间件原来的 `exp * 1000 < Date.now()` 是秒口径，而所有签发处 `exp` 都是毫秒，导致**过期 token 仍能打开后台页面**（API 层不受影响，因为 `lib/auth.js` 用的是毫秒比较）。已改为毫秒比较。
+- 实测（2026-12-08 18:4x，线上）：刚签发 → 200 不续期；已用 2 天/10 天 → 200 且续期至 30.00 天；过期 1 小时 → 307；OAuth 用满 1 天 → 307。
