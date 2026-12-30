@@ -13,6 +13,7 @@
 | `02` | EvBox 工具箱 | `ev/evbox` · `com.application.watch.evbox` | <https://ifdian.net/item/95fce392026a11f29a6b52540083324c> | `/go/evbox` |
 | `03` | Ev倒数日 | `ev/countdown` · `com.application.watch.countdown` | <https://ifdian.net/item/247ad134026a11f2b33d525400c8052f> | `/go/ev-countdown` |
 | `04` | Ev表盘 | `ev/ev-face` · `com.application.watch.evface` | <https://ifdian.net/item/05ffa224026b11f2946c52540083324c> | `/go/ev-face` |
+| `05` | Ev单词卡 | `ev/words-g7` · `com.application.watch.evwords` | <https://ifdian.net/item/f4674daa040911f299bc52540083324c> | `/go/evwords` |
 
 ## AFDIAN_PLAN_MAP 配置值
 
@@ -21,7 +22,8 @@
   "54100fe4a1e011f1a3f452540025c377": "01",
   "95fce392026a11f29a6b52540083324c": "02",
   "247ad134026a11f2b33d525400c8052f": "03",
-  "05ffa224026b11f2946c52540083324c": "04"
+  "05ffa224026b11f2946c52540083324c": "04",
+  "f4674daa040911f299bc52540083324c": "05"
 }
 ```
 
@@ -34,3 +36,4 @@
 ## 变更记录
 
 - 2026-12-28：`auth:products` 的 `02` 由旧值「VIP 10Pro」改为「EvBox 工具箱」；新增 `03`「Ev倒数日」、`04`「Ev表盘」；`auth:product_counter` 置为 `4`。
+- 2026-12-30：新增 `05`「Ev单词卡」（`ev/words-g7` · `com.application.watch.evwords`），爱发电 plan `f4674daa040911f299bc52540083324c`，`/go/evwords` 短链已启用；`auth:product_counter` 置为 `5`。写入路径：`auth:products` HASH + `auth:product_ids` SET + `go:mapping` + `afdian:plan_map`（KV 热更新，无需重新部署即生效）；本仓 `.env` 的 `AFDIAN_PLAN_MAP` 已同步追加。**注：Vercel 生产环境变量 `AFDIAN_PLAN_MAP` 本轮未更新成功（API 网络不可达），当前线上发码依赖 KV `afdian:plan_map` 覆盖，已实测可读到 05。**
