@@ -769,6 +769,11 @@ module.exports = async (req, res) => {
   if (req.query && req.query.action === "activation-stats") {
     return handleActivationStats(req, res);
   }
+  // 联网激活状态核验（GET/POST，2026-12-30）：快应用/客户端用本地保存的 18 位激活码 + 设备号向服务端核对
+  // 该码是否真实存在、是否绑定本设备、是否属于同一产品、是否过期。只读不写，不返回兑换码/激活码原文。
+  if (req.query && req.query.action === "activation-status") {
+    return handleActivationStatus(req, res);
+  }
 
   try { quota.bumpQuotaTick("/api/activate"); } catch (_) {}
   if (req.method !== "POST") {
@@ -1605,6 +1610,97 @@ module.exports = async (req, res) => {
 function bjDayStr(d) {
   var x = new Date(d.getTime() + 8 * 3600 * 1000);
   return x.toISOString().slice(0, 10);
+}
+
+// 联网激活状态核验（2026-12-30）：只读查询，不改任何记录。
+// 入参：code（18 位激活码，可选，优先）或 deviceId（设备号，可传完整或后四位）；productId（可选，校验产品归属）。
+// 出参：{ success, activated, valid, productId, months, permanent, expiresAt, reason }
+//   activated=false  reason ∈ not_found | device_mismatch | product_mismatch | invalid_format
+//   activated=true   valid=false 时 reason=expired
+async function handleActivationStatus(req, res) {
+  try {
+    var q = req.query || {};
+    var body = parseBody(req);
+    var deviceRaw = String(q.deviceId || body.deviceId || "").trim();
+    var code = String(q.code || q.activationCode || body.code || body.activationCode || "").replace(/\s/g, "");
+    var wantProduct = String(q.productId || body.productId || "").trim();
+    if (!deviceRaw && !code) {
+      return res.status(400).json({ success: false, error: "deviceId or code required" });
+    }
+    if (code && !/^\d{18}$/.test(code)) {
+      return res.json({ success: true, activated: false, valid: false, reason: "invalid_format" });
+    }
+    var recRaw = null;
+    var recCode = "";
+    async function loadLatest(codeKey) {
+      var raw = await redis.get("auth:activation:" + codeKey);
+      if (!raw) return null;
+      var rec = null;
+      try { rec = typeof raw === "string" ? JSON.parse(raw) : raw; } catch (e) { return null; }
+      if (rec && rec.redeem_code) {
+        try {
+          var redeemRaw = await redis.get("auth:redeem:" + String(rec.redeem_code).trim().toUpperCase());
+          var redeem = redeemRaw ? (typeof redeemRaw === "string" ? JSON.parse(redeemRaw) : redeemRaw) : null;
+          var seq = Number(redeem && redeem.activation_seq) || 0;
+          if (seq > 1) {
+            var latestRaw = await redis.get("auth:activation:" + codeKey + ":" + seq);
+            var latest = latestRaw ? (typeof latestRaw === "string" ? JSON.parse(latestRaw) : latestRaw) : null;
+            if (latest) rec = latest;
+          }
+        } catch (_) {}
+      }
+      return rec;
+    }
+    if (code) {
+      recRaw = await loadLatest(code);
+      if (recRaw) recCode = code;
+    }
+    if (!recRaw && deviceRaw) {
+      var norm = normalizeDeviceId(deviceRaw);
+      var devHash = crypto.sha256(norm);
+      var devCode = await redis.get("auth:device:" + devHash);
+      if (devCode) {
+        recRaw = await loadLatest(String(devCode));
+        if (recRaw) recCode = String(devCode);
+      }
+    }
+    if (!recRaw) {
+      return res.json({ success: true, activated: false, valid: false, reason: "not_found" });
+    }
+    // 设备绑定：优先原始完整设备号大写比对，其次后四位哈希（与激活写库同口径）
+    if (deviceRaw) {
+      var normD = normalizeDeviceId(deviceRaw);
+      var hashD = crypto.sha256(normD);
+      var okDevice = (recRaw.device_id_hash && recRaw.device_id_hash === hashD)
+        || (recRaw.device_id_full && String(recRaw.device_id_full).toUpperCase() === deviceRaw.toUpperCase())
+        || (recRaw.device_id && String(recRaw.device_id).toUpperCase() === normD.toUpperCase());
+      if (!okDevice) {
+        return res.json({ success: true, activated: false, valid: false, reason: "device_mismatch" });
+      }
+    }
+    var recProduct = String(recRaw.product_id || "");
+    if (wantProduct && recProduct !== wantProduct) {
+      return res.json({ success: true, activated: false, valid: false, productId: recProduct, reason: "product_mismatch" });
+    }
+    var months = Number(recRaw.duration_months) || 0;
+    var expiresAt = recRaw.expires_at ? Number(recRaw.expires_at) : null;
+    var permanent = months === 99;
+    var expired = !!(expiresAt && expiresAt < Date.now());
+    return res.json({
+      success: true,
+      activated: true,
+      valid: !expired,
+      productId: recProduct,
+      months: months,
+      permanent: permanent,
+      expiresAt: expiresAt,
+      activationSeq: Number(recRaw.activation_seq) || 1,
+      reason: expired ? "expired" : "",
+    });
+  } catch (e) {
+    console.error("[activation-status] failed:", e && e.message ? e.message : e);
+    return res.status(500).json({ success: false, error: "status check failed" });
+  }
 }
 
 // 激活统计聚合：LRANGE 全量后在内存按激活码去重（code→redeem→device→idx 回落）
